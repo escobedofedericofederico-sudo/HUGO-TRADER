@@ -3,7 +3,7 @@
 //| Educational MA crossover EA. No real-account execution.          |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.1.3"
+#property version   "0.1.4"
 #property description "HUGO-TRADER demo-only SMA crossover Expert Advisor"
 
 input bool   EnableDemoTrading = false; // Explicit opt-in; safe mode by default
@@ -23,6 +23,11 @@ int g_lastUnprotectedTicket = -1;
 #define STOP_STATUS_UNKNOWN -1
 #define STOP_STATUS_INVALID 0
 #define STOP_STATUS_VALID 1
+
+// Order scans distinguish an unreadable order pool from a confirmed empty result.
+#define ORDER_SCAN_UNKNOWN -1
+#define ORDER_SCAN_NONE 0
+#define ORDER_SCAN_FOUND 1
 
 // Strategy Tester is permitted because its orders are simulated.
 // Outside the tester, the EA accepts demo accounts only.
@@ -111,25 +116,28 @@ bool CrossedBelow()
    return(fastPrevious >= slowPrevious && fastLatest < slowLatest);
 }
 
-bool FindOpenBuy(int &ticket)
+int FindOpenBuy(int &ticket)
 {
    ticket = -1;
 
    for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
       if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES))
-         continue;
+      {
+         // A failed selection is not proof that no matching BUY exists.
+         return(ORDER_SCAN_UNKNOWN);
+      }
 
       if(OrderSymbol() == Symbol() &&
          OrderMagicNumber() == MagicNumber &&
          OrderType() == OP_BUY)
       {
          ticket = OrderTicket();
-         return(true);
+         return(ORDER_SCAN_FOUND);
       }
    }
 
-   return(false);
+   return(ORDER_SCAN_NONE);
 }
 
 bool HasConflictingOrder()
@@ -505,7 +513,14 @@ void OnTick()
    g_lastBarTime = Time[0];
 
    int ticket = -1;
-   if(FindOpenBuy(ticket))
+   int buyScanStatus = FindOpenBuy(ticket);
+   if(buyScanStatus == ORDER_SCAN_UNKNOWN)
+   {
+      Print("HUGO-TRADER WARNING: could not inspect the order pool while locating an open BUY; strategy tick aborted.");
+      return;
+   }
+
+   if(buyScanStatus == ORDER_SCAN_FOUND)
    {
       if(CrossedBelow())
          CloseDemoBuy(ticket);
