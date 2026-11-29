@@ -303,6 +303,26 @@ class Mql4SafetySourceTests(unittest.TestCase):
         self.assertLess(body.index(selection_guard), body.index("if(OrderSymbol()"))
         self.assertRegex(body, r"if\(!OrderSelect\([\s\S]*?return\(true\);")
 
+    def test_open_buy_scan_fails_closed_when_order_selection_is_unknown(self):
+        body = function_body(self.source, "FindOpenBuy")
+        selection_guard = "if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES))"
+        self.assertIn(selection_guard, body)
+        self.assertIn("return(ORDER_SCAN_UNKNOWN);", body)
+        self.assertIn("return(ORDER_SCAN_FOUND);", body)
+        self.assertIn("return(ORDER_SCAN_NONE);", body)
+        self.assertLess(body.index(selection_guard), body.index("if(OrderSymbol()"))
+
+        tick = function_body(self.source, "OnTick")
+        self.assertIn("int buyScanStatus = FindOpenBuy(ticket);", tick)
+        unknown_branch = tick.split(
+            "if(buyScanStatus == ORDER_SCAN_UNKNOWN)", 1
+        )[1].split("if(buyScanStatus == ORDER_SCAN_FOUND)", 1)[0]
+        self.assertIn("return;", unknown_branch)
+        self.assertLess(
+            tick.index("if(buyScanStatus == ORDER_SCAN_UNKNOWN)"),
+            tick.index("if(HasConflictingOrder())"),
+        )
+
     def test_protection_scan_pauses_when_an_order_cannot_be_selected(self):
         body = function_body(self.source, "MonitorOpenBuyProtection")
         selection_guard = "if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES))"
