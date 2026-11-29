@@ -19,6 +19,7 @@ Do not attach it to a real account. Do not change the guards to make a real acco
 - The EA does not create pending orders; this check also protects against an accidental collision with another EA or manually placed pending order using the same magic number.
 - `MagicNumber` must be a positive integer. Zero is rejected because MT4 manual orders commonly use magic 0; use a dedicated positive value that is not shared with another EA.
 - The conflicting-order check is repeated inside the entry function immediately before sizing and sending the order.
+- The open-BUY lookup uses three states: found, confirmed none, or unknown. If MT4 cannot select any order during this lookup, the current strategy tick is aborted; the EA does not interpret a failed read as an empty order pool.
 - Risk percentage is limited to 1% of current account equity.
 - Stop-loss is mandatory. Take-profit may be disabled with zero.
 - Lot size is rounded down to the broker lot step. The EA never rounds up to the minimum lot when that would exceed the estimated risk budget.
