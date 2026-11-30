@@ -490,7 +490,8 @@ bool CloseDemoBuy(int ticket)
    if(OrderCloseTime() != 0 ||
       OrderSymbol() != Symbol() ||
       OrderMagicNumber() != MagicNumber ||
-      OrderType() != OP_BUY)
+      OrderType() != OP_BUY ||
+      !HasHugoOrderTag())
       return(false);
 
    if(!MarketQuotesAreValid())
