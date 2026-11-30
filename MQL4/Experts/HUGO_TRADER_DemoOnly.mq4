@@ -24,6 +24,10 @@ int g_lastUnprotectedTicket = -1;
 #define STOP_STATUS_INVALID 0
 #define STOP_STATUS_VALID 1
 
+// Secondary ownership marker. The broker may alter comments; if the prefix
+// is missing, HUGO pauses rather than managing an order it cannot identify.
+#define HUGO_ORDER_COMMENT "HUGO-TRADER DEMO ONLY"
+
 // Order scans distinguish an unreadable order pool from a confirmed empty result.
 #define ORDER_SCAN_UNKNOWN -1
 #define ORDER_SCAN_NONE 0
@@ -116,6 +120,12 @@ bool CrossedBelow()
    return(fastPrevious >= slowPrevious && fastLatest < slowLatest);
 }
 
+bool HasHugoOrderTag()
+{
+   // Call only after a successful OrderSelect().
+   return(StringFind(OrderComment(), HUGO_ORDER_COMMENT, 0) == 0);
+}
+
 int FindOpenBuy(int &ticket)
 {
    ticket = -1;
@@ -132,6 +142,10 @@ int FindOpenBuy(int &ticket)
          OrderMagicNumber() == MagicNumber &&
          OrderType() == OP_BUY)
       {
+         // A matching symbol/magic pair is not sufficient proof of ownership.
+         if(!HasHugoOrderTag())
+            return(ORDER_SCAN_UNKNOWN);
+
          ticket = OrderTicket();
          return(ORDER_SCAN_FOUND);
       }
@@ -233,6 +247,7 @@ int ProtectiveStopStatus(int ticket)
       OrderSymbol() != Symbol() ||
       OrderMagicNumber() != MagicNumber ||
       OrderType() != OP_BUY ||
+      !HasHugoOrderTag() ||
       !MathIsValidNumber(Point) || Point <= 0.0)
       return(STOP_STATUS_UNKNOWN);
 
@@ -267,7 +282,8 @@ bool CloseUnprotectedPosition(int ticket)
    if(OrderCloseTime() != 0 ||
       OrderSymbol() != Symbol() ||
       OrderMagicNumber() != MagicNumber ||
-      OrderType() != OP_BUY)
+      OrderType() != OP_BUY ||
+      !HasHugoOrderTag())
       return(false);
 
    if(!MarketQuotesAreValid())
@@ -322,6 +338,14 @@ bool MonitorOpenBuyProtection()
          continue;
 
       int ticket = OrderTicket();
+      if(!HasHugoOrderTag())
+      {
+         if(ticket != g_lastUnprotectedTicket)
+            Print("HUGO-TRADER CRITICAL: matching symbol/magic BUY lacks the expected order-comment tag; ownership cannot be verified. No automatic close was sent. Inspect MT4 manually. Ticket=", ticket);
+         g_lastUnprotectedTicket = ticket;
+         return(false);
+      }
+
       int protectionStatus = ProtectiveStopStatus(ticket);
 
       if(protectionStatus == STOP_STATUS_UNKNOWN)
@@ -421,7 +445,7 @@ bool OpenDemoBuy()
    ResetLastError();
    int orderTicket = OrderSend(
       Symbol(), OP_BUY, lots, Ask, SlippagePoints,
-      stopLoss, takeProfit, "HUGO-TRADER DEMO ONLY",
+      stopLoss, takeProfit, HUGO_ORDER_COMMENT,
       MagicNumber, 0, clrBlue
    );
 
