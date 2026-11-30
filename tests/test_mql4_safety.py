@@ -332,5 +332,40 @@ class Mql4SafetySourceTests(unittest.TestCase):
         self.assertLess(body.index(selection_guard), body.index("if(OrderSymbol()"))
         self.assertRegex(body, r"if\(!OrderSelect\([\s\S]*?return\(false\);")
 
+
+    def test_hugo_order_identity_uses_comment_prefix_as_secondary_guard(self):
+        self.assertIn(
+            '#define HUGO_ORDER_COMMENT "HUGO-TRADER DEMO ONLY"',
+            self.source,
+        )
+        tag = function_body(self.source, "HasHugoOrderTag")
+        self.assertIn("OrderComment()", tag)
+        self.assertIn("StringFind(OrderComment(), HUGO_ORDER_COMMENT, 0) == 0", tag)
+        self.assertIn(
+            "stopLoss, takeProfit, HUGO_ORDER_COMMENT,",
+            function_body(self.source, "OpenDemoBuy"),
+        )
+
+    def test_open_buy_scan_treats_missing_comment_tag_as_unknown(self):
+        body = function_body(self.source, "FindOpenBuy")
+        self.assertIn("if(!HasHugoOrderTag())", body)
+        self.assertIn("return(ORDER_SCAN_UNKNOWN);", body)
+
+    def test_protection_monitor_pauses_if_order_comment_tag_is_missing(self):
+        body = function_body(self.source, "MonitorOpenBuyProtection")
+        marker_guard = "if(!HasHugoOrderTag())"
+        self.assertIn(marker_guard, body)
+        marker_branch = body.split(marker_guard, 1)[1].split(
+            "int protectionStatus = ProtectiveStopStatus(ticket);", 1
+        )[0]
+        self.assertIn("return(false);", marker_branch)
+        self.assertIn("ownership cannot be verified", marker_branch)
+        self.assertNotIn("CloseUnprotectedPosition(", marker_branch)
+
+    def test_every_order_management_path_rechecks_the_comment_tag(self):
+        for name in ("ProtectiveStopStatus", "CloseDemoBuy", "CloseUnprotectedPosition"):
+            with self.subTest(function=name):
+                self.assertIn("!HasHugoOrderTag()", function_body(self.source, name))
+
 if __name__ == "__main__":
     unittest.main()
