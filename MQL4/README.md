@@ -17,6 +17,7 @@ Do not attach it to a real account. Do not change the guards to make a real acco
 
 - One active order maximum per symbol and magic number. Any BUY/SELL market order or BUY LIMIT/SELL LIMIT/BUY STOP/SELL STOP pending order with the same symbol/magic blocks a new entry, because a pending order can later become a market position.
 - The EA does not create pending orders; this check also protects against an accidental collision with another EA or manually placed pending order using the same magic number.
+- Order management requires both the configured symbol/magic pair and the `HUGO-TRADER DEMO ONLY` comment prefix. If a broker removes or rewrites that prefix, the EA treats ownership as unknown, pauses entries/protection processing, and requires manual inspection instead of closing a possibly unrelated order. The comment is a secondary marker, not a substitute for a dedicated magic number.
 - `MagicNumber` must be a positive integer. Zero is rejected because MT4 manual orders commonly use magic 0; use a dedicated positive value that is not shared with another EA.
 - The conflicting-order check is repeated inside the entry function immediately before sizing and sending the order.
 - The open-BUY lookup uses three states: found, confirmed none, or unknown. If MT4 cannot select any order during this lookup, the current strategy tick is aborted; the EA does not interpret a failed read as an empty order pool.
