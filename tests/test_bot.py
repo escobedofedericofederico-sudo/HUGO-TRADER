@@ -158,6 +158,21 @@ class BotTests(unittest.TestCase):
             self.assertTrue(any("stop_loss" in lesson for lesson in report["lessons"]))
 
 
+    def test_buy_and_hold_benchmark_charges_entry_and_exit_fees(self):
+        bars = self.make_bars([10, 11, 12])
+        fee_rate = 0.01
+        result = backtest(
+            bars, fast=1, slow=2,
+            initial_cash=1000, fee_rate=fee_rate,
+        )
+        expected_units = 1000 / (10 * (1 + fee_rate))
+        expected_final = expected_units * 12 * (1 - fee_rate)
+        self.assertAlmostEqual(
+            result["buy_hold_return_pct"],
+            (expected_final / 1000 - 1) * 100,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -248,6 +263,18 @@ class ResearchLabTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             walk_forward([Bar(str(i), 100 + i) for i in range(80)],
                          candidates=((5, 5),), train_size=40, test_size=20)
+
+
+    def test_walk_forward_rejects_non_finite_starting_capital(self):
+        from research_lab import walk_forward
+        bars = [Bar(str(i), 100 + i) for i in range(100)]
+        for capital in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(capital=capital):
+                with self.assertRaisesRegex(ValueError, "starting_capital_ars"):
+                    walk_forward(
+                        bars, candidates=((2, 5),), train_size=40, test_size=20,
+                        starting_capital_ars=capital,
+                    )
 
 
 class RobustnessMetricTests(unittest.TestCase):
