@@ -217,7 +217,8 @@ def backtest(
     wins = [t.pnl for t in closed if t.pnl > 0]
     losses = [-t.pnl for t in closed if t.pnl < 0]
     gross_profit, gross_loss = sum(wins), sum(losses)
-    buy_hold = initial_cash * closes[-1] / closes[0]
+    buy_hold_units = initial_cash / (closes[0] * (1 + fee_rate))
+    buy_hold_final = buy_hold_units * closes[-1] * (1 - fee_rate)
     return {
         "initial_cash": initial_cash,
         "final_value": final_value,
@@ -229,7 +230,7 @@ def backtest(
         "profit_factor": (gross_profit / gross_loss if gross_loss else
                           (float("inf") if gross_profit else 0.0)),
         "max_drawdown_pct": _drawdown(equity_curve),
-        "buy_hold_return_pct": (buy_hold / initial_cash - 1) * 100,
+        "buy_hold_return_pct": (buy_hold_final / initial_cash - 1) * 100,
         "equity_curve": equity_curve,
     }
 

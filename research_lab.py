@@ -75,8 +75,12 @@ def walk_forward(
     data = list(bars)
     pairs = tuple((int(f), int(s)) for f, s in candidates)
     step = test_size if step_size is None else step_size
-    if starting_capital_ars <= 0 or not 0 <= fee_rate < 1:
-        raise ValueError("Capital must be positive and fee_rate must be in [0, 1)")
+    if (not math.isfinite(starting_capital_ars) or starting_capital_ars <= 0
+            or not math.isfinite(fee_rate) or not 0 <= fee_rate < 1):
+        raise ValueError(
+            "starting_capital_ars must be finite and positive; "
+            "fee_rate must be finite and in [0, 1)"
+        )
     if train_size < 21 or test_size < 3 or step < 1:
         raise ValueError(
             "Use train_size >= 21 (20-bar market context), test_size >= 3 and step_size >= 1"

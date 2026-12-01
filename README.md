@@ -86,7 +86,7 @@ It summarizes win/loss counts, average and net P&L, worst trades, strategy histo
 python bot.py prices.csv --compare
 ```
 
-Compares SMA 3/10, 5/20 and 10/50 where enough rows exist.
+Compares SMA 3/10, 5/20 and 10/50 where enough rows exist. The single-run `buy_hold_return_pct` benchmark invests at the first close and liquidates at the final close, charging the configured fee on both entry and exit so the reference is not fee-free.
 
 ## Tests
 
