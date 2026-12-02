@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import Iterable
 
 
+DEFAULT_RISK_PER_TRADE = 0.01
+
+
 @dataclass(frozen=True)
 class Bar:
     date: str
@@ -130,13 +133,14 @@ def backtest(
     fee_rate: float = 0.001,
     stop_loss: float | None = None,
     take_profit: float | None = None,
-    risk_per_trade: float = 1.0,
+    risk_per_trade: float = DEFAULT_RISK_PER_TRADE,
 ) -> dict:
     """Long-only SMA crossover simulation with close-based risk exits.
 
     A signal formed on bar i is executed on bar i+1 close, avoiding same-bar
     look-ahead. Stop/take levels are checked against closing prices only;
-    intraday gaps and slippage are not modelled.
+    intraday gaps and slippage are not modelled. The default risk/allocation
+    fraction is 1%; without a stop it limits cash committed, not maximum loss.
     """
     data = list(bars)
     if fast < 1 or slow < 2 or fast >= slow:
@@ -235,7 +239,7 @@ def backtest(
     }
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="HUGO-TRADER paper backtest")
     parser.add_argument("csv", help="CSV file with date,close columns")
     parser.add_argument("--fast", type=int, default=5)
@@ -246,16 +250,20 @@ def main() -> None:
                         help="Stop loss fraction, e.g. 0.05 for 5%%")
     parser.add_argument("--take-profit", type=float, default=None,
                         help="Take profit fraction, e.g. 0.10 for 10%%")
-    parser.add_argument("--risk", type=float, default=1.0,
+    parser.add_argument("--risk", type=float, default=DEFAULT_RISK_PER_TRADE,
                         help=("Risk budget as a fraction of equity when --stop-loss is set; "
-                              "without a stop it caps cash allocation (0-1)"))
+                              "defaults to 0.01 (1%). Without a stop it caps cash allocation."))
     parser.add_argument("--memory-db", default="hugo_memory.sqlite3",
                         help="SQLite file for persistent experience memory")
     parser.add_argument("--no-memory", action="store_true",
                         help="Do not save this backtest to experience memory")
     parser.add_argument("--compare", action="store_true",
                         help="Compare common SMA pairs: 3/10, 5/20, 10/50")
-    args = parser.parse_args()
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
     bars = load_bars(args.csv)
     pairs = [(3, 10), (5, 20), (10, 50)] if args.compare else [(args.fast, args.slow)]
     print("HUGO-TRADER — PAPER BACKTEST (no real orders)")
