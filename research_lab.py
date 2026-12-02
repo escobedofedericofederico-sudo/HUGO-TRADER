@@ -106,10 +106,12 @@ def walk_forward(
         context = classify_market_context([bar.close for bar in data[:test_start]])
 
         # Select solely on training data. Stable tie-break favours simpler/faster pair.
+        # This research path has no stop-loss, so risk_per_trade is only the
+        # cash-allocation cap; keep 100% exposure explicit for comparable folds.
         ranked = []
         for fast, slow in eligible:
             result = backtest(train, fast=fast, slow=slow,
-                              initial_cash=initial_cash, fee_rate=fee_rate)
+                              initial_cash=initial_cash, fee_rate=fee_rate, risk_per_trade=1.0)
             # Score training candidates under the same flat-at-close fee
             # assumption used for their unseen test window.
             result = liquidate_at_close(result, train, fee_rate)
@@ -119,7 +121,7 @@ def walk_forward(
         # The test window is a fresh simulation. Its first bars are naturally
         # consumed by indicator warm-up; no training trades or equity leak into it.
         test_result = backtest(test, fast=chosen_fast, slow=chosen_slow,
-                               initial_cash=initial_cash, fee_rate=fee_rate)
+                               initial_cash=initial_cash, fee_rate=fee_rate, risk_per_trade=1.0)
         # Force a fair comparison: both SMA and buy-and-hold are liquidated
         # at the final test close and pay an exit fee, even if SMA holds BTC.
         test_result = _charge_terminal_liquidation(test_result, test, fee_rate)

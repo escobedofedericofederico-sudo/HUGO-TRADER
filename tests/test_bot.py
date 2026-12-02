@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from bot import Bar, Trade, backtest, load_bars, moving_average
+from bot import Bar, Trade, backtest, build_parser, load_bars, moving_average
 from experience import learning_report, record_backtest
 
 
@@ -109,7 +109,6 @@ class BotTests(unittest.TestCase):
         result = backtest(
             self.make_bars(prices), fast=2, slow=3,
             initial_cash=1000, fee_rate=0, stop_loss=0.05,
-            risk_per_trade=0.01,
         )
         buy = next(trade for trade in result["trades"] if trade.action == "BUY")
         self.assertAlmostEqual(result["open_units"] * buy.price, 200.0)
@@ -119,13 +118,32 @@ class BotTests(unittest.TestCase):
         result = backtest(
             self.make_bars(prices), fast=2, slow=3,
             initial_cash=1000, fee_rate=0.001, stop_loss=0.05,
-            risk_per_trade=0.01,
         )
         sells = [trade for trade in result["trades"] if trade.action == "SELL"]
         self.assertEqual(len(sells), 1)
         self.assertEqual(sells[0].reason, "stop_loss")
         # The 1% budget is $10; both entry and exit fees must fit inside it.
         self.assertAlmostEqual(sells[0].pnl, -10.0, places=8)
+
+    def test_backtest_defaults_to_one_percent_stop_risk(self):
+        prices = [10, 9, 8, 9, 10, 11, 12, 13]
+        default_result = backtest(
+            self.make_bars(prices), fast=2, slow=3,
+            initial_cash=1000, fee_rate=0, stop_loss=0.05,
+        )
+        explicit_result = backtest(
+            self.make_bars(prices), fast=2, slow=3,
+            initial_cash=1000, fee_rate=0, stop_loss=0.05,
+            risk_per_trade=0.01,
+        )
+        default_buy = next(t for t in default_result["trades"] if t.action == "BUY")
+        explicit_buy = next(t for t in explicit_result["trades"] if t.action == "BUY")
+        self.assertAlmostEqual(default_buy.price * default_result["open_units"], 200.0)
+        self.assertAlmostEqual(default_result["open_units"], explicit_result["open_units"])
+
+    def test_cli_defaults_to_one_percent_risk_budget(self):
+        args = build_parser().parse_args(["prices.csv"])
+        self.assertEqual(args.risk, 0.01)
 
     def test_memory_remembers_loss_and_prevents_duplicate(self):
         with tempfile.TemporaryDirectory() as directory:
