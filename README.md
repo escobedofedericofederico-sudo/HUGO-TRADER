@@ -45,10 +45,10 @@ python bot.py prices.csv --stop-loss 0.05 --take-profit 0.10 --risk 0.01
 
 - `--stop-loss 0.05`: close after a 5% adverse close-to-entry move.
 - `--take-profit 0.10`: close after a 10% favourable close-to-entry move.
-- `--risk 0.01`: with `--stop-loss`, caps the modeled loss at the stop after entry and exit fees; without a stop it only caps the cash allocation at 1%.
+- `--risk` defaults to `0.01` (1%). With `--stop-loss`, it budgets 1% of equity for the modeled stop loss after entry and exit fees; without a stop it only caps cash allocation at 1%, not the maximum loss.
 - `--fee 0.001`: 0.1% fee per simulated transaction.
 
-Stop checks use closing prices, not intraday highs/lows. Gaps, spread, slippage, taxes, dividends and partial fills are not modelled.
+Stop checks use closing prices, not intraday highs/lows. Gaps, spread, slippage, taxes, dividends and partial fills are not modelled. The Python API and CLI both default to a 1% risk/allocation fraction; specify a different `--risk` explicitly when running a research experiment.
 
 ## Memory and learning from mistakes
 
@@ -170,6 +170,8 @@ an educational prototype, not investment advice or a proven profitable system.
 The research lab selects an SMA pair on a historical training window, then evaluates
 that selected pair on the next unseen test window. It repeats this process through
 the available history. Candidate selection never reads the corresponding test window.
+
+This research path has no stop-loss and explicitly uses a 100% cash-allocation cap per fold to preserve the historical fully-invested comparison. This is a simulation assumption, not a recommended trading risk setting.
 
 ```bash
 python research_lab.py prices.csv --train 120 --test 30 --step 30
