@@ -27,6 +27,15 @@ def money(value: Any) -> Decimal:
         raise ValueError("Amount must be finite and non-negative")
     return amount.quantize(Decimal("0.01"))
 
+def signed_money(value: Any) -> Decimal:
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValueError("Amount must be a valid number") from exc
+    if not amount.is_finite():
+        raise ValueError("Amount must be finite")
+    return amount.quantize(Decimal("0.01"))
+
 def fmt(value: Decimal) -> str:
     return str(value.quantize(Decimal("0.01")))
 
@@ -101,7 +110,7 @@ def record_sale(path: str | Path, revenue: Any, cost_of_goods: Any = 0,
         recovered = min(carry, net)
         state["loss_carryforward"] = fmt(carry - recovered)
         state["unallocated_profit"] = fmt(money(state["unallocated_profit"]) + net - recovered)
-    state["cumulative_net_profit"] = fmt(money(state["cumulative_net_profit"]) + net)
+    state["cumulative_net_profit"] = fmt(signed_money(state["cumulative_net_profit"]) + net)
     _event(state, "sale", revenue=fmt(gross), cost_of_goods=fmt(cost),
            fees=fmt(charges), net_profit=fmt(net), note=note)
     _write(path, state)
@@ -120,7 +129,7 @@ def record_expense(path: str | Path, amount: Any, note: str = "") -> dict:
     used_profit = min(unallocated, value)
     state["unallocated_profit"] = fmt(unallocated - used_profit)
     state["loss_carryforward"] = fmt(money(state["loss_carryforward"]) + value - used_profit)
-    state["cumulative_net_profit"] = fmt(money(state["cumulative_net_profit"]) - value)
+    state["cumulative_net_profit"] = fmt(signed_money(state["cumulative_net_profit"]) - value)
     _event(state, "operating_expense", amount=fmt(value), note=note)
     _write(path, state)
     return state
