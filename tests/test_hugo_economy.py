@@ -25,7 +25,7 @@ class HugoEconomyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             record_expense(self.ledger, "1001")
     def test_trading_gets_nothing_until_reserve_target_is_met(self):
-        set_reserve_target(self.ledger, "50000")
+        set_reserve_target(self.ledger, "80000")
         record_sale(self.ledger, "100000")
         allocate_profit(self.ledger)
         result = report(self.ledger)
