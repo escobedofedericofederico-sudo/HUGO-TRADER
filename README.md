@@ -262,3 +262,15 @@ python income_engine.py summary
 ```
 
 **Límites de seguridad:** este módulo no busca clientes por sí mismo, no envía mensajes, no publica, no cobra, no gasta dinero ni ejecuta acuerdos. Las cifras son estimaciones; marcar una oportunidad como ganada no significa que el dinero haya sido cobrado. La validación comercial y el registro de importes efectivamente cobrados deben realizarse por separado antes de usar resultados como ingresos reales.
+
+
+### Registro de cobros reales
+
+Las oportunidades ganadas y el dinero efectivamente recibido se contabilizan por separado. Para registrar un cobro que ya ocurrió:
+
+```bash
+python income_engine.py payment --opportunity-id 1 --amount 5000 --note "Seña recibida"
+python income_engine.py summary
+```
+
+El comando `payment` solo registra un cobro informado por la persona usuaria; no procesa pagos ni mueve dinero. El resumen distingue el margen estimado de oportunidades ganadas del total efectivamente cobrado.
