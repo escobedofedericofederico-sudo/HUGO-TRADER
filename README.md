@@ -291,3 +291,38 @@ automatic trade execution is implemented.
 Run its tests with:
 
     python -m unittest tests.test_hugo_economy -v
+
+## HUGO BUSINESS: catalog and margin guard
+
+The product catalog starts with the seller's current listed prices. Product cost is
+intentionally blank until entered; HUGO must not claim a product is profitable
+without its real purchase cost. The module calculates estimated net margin after
+platform fees, fixed costs, shipping and packaging, and drafts listing text. It
+does not publish, message buyers, accept payments or record a sale automatically.
+
+    python hugo_business.py init
+    python hugo_business.py set-cost shorts 12000
+    python hugo_business.py quote shorts --fee 5 --fixed 500 --margin 20
+    python hugo_business.py listing shorts
+
+Catalog: `state/hugo_catalog.json`. Enter real costs and adjust prices/fees in
+that file before relying on the estimate.
+
+## HUGO public market research
+
+A scheduled GitHub Actions workflow downloads completed daily BTC/USD candles
+from Kraken's public OHLC endpoint (no API key), runs tests, performs walk-forward
+out-of-sample research and applies the survival gate. It runs weekly and can also
+be started manually from the repository's Actions tab. The report and CSV are
+uploaded as a 30-day artifact named `hugo-paper-research`.
+
+    python market_data.py
+    python research_pipeline.py
+
+The research report explicitly records that P&L is simulated and live trading is
+not authorized. A passing survival gate means only that the candidate may
+continue paper testing; it is not a buy signal or proof of future profitability.
+
+The economic ledger now carries forward losses before distributing later profits.
+It funds the reserve target first; after that, the default split is 50% reserve,
+30% business growth and 20% trading. Trading readiness remains paper-only.
