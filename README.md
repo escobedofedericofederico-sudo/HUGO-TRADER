@@ -338,3 +338,8 @@ The sale command is a manual bookkeeping entry, not a payment confirmation. It
 assumes product cost is charged against the sale in the ledger; do not also
 deduct the same cost a second time as an expense. Use set-price to change the
 catalog price without editing JSON.
+
+
+The ledger also offsets realized losses against undistributed profit first. Any
+remaining loss is carried forward and must be recovered before later positive
+results become distributable. Cumulative net P&L is signed and may be negative.
