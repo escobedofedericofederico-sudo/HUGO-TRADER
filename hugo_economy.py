@@ -104,12 +104,16 @@ def record_sale(path: str | Path, revenue: Any, cost_of_goods: Any = 0,
         raise ValueError("Sale loss exceeds available cash; record funding first")
     state["available"] = fmt(available + net)
     carry = money(state["loss_carryforward"])
+    unallocated = money(state["unallocated_profit"])
     if net < ZERO:
-        state["loss_carryforward"] = fmt(carry - net)
+        loss = -net
+        used_profit = min(unallocated, loss)
+        state["unallocated_profit"] = fmt(unallocated - used_profit)
+        state["loss_carryforward"] = fmt(carry + loss - used_profit)
     else:
         recovered = min(carry, net)
         state["loss_carryforward"] = fmt(carry - recovered)
-        state["unallocated_profit"] = fmt(money(state["unallocated_profit"]) + net - recovered)
+        state["unallocated_profit"] = fmt(unallocated + net - recovered)
     state["cumulative_net_profit"] = fmt(signed_money(state["cumulative_net_profit"]) + net)
     _event(state, "sale", revenue=fmt(gross), cost_of_goods=fmt(cost),
            fees=fmt(charges), net_profit=fmt(net), note=note)
