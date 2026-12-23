@@ -29,6 +29,22 @@ class WorkTests(unittest.TestCase):
         self.assertEqual(score, -100)
         self.assertIn("receive and forward money", flags)
 
+    def test_blocks_computer_only_job_for_mobile_profile(self):
+        status, missing = hugo_work.assess_feasibility({
+            "title": "Excel assistant",
+            "description": "Laptop required for this project",
+        })
+        self.assertEqual(status, "BLOCKED")
+        self.assertEqual(missing, ["computer"])
+
+    def test_allows_mobile_compatible_job(self):
+        status, missing = hugo_work.assess_feasibility({
+            "title": "Spanish customer support",
+            "required_equipment": ["mobile_phone"],
+        })
+        self.assertEqual(status, "FEASIBLE")
+        self.assertEqual(missing, [])
+
     def test_proposal_is_draft(self):
         text = hugo_work.make_proposal({"title": "Excel cleanup"}, ["excel"])
         self.assertIn("Excel cleanup", text)
