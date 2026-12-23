@@ -43,6 +43,14 @@ class IncomeEngineTests(unittest.TestCase):
             report = ledger.summary()
             self.assertEqual(report["won"], 1)
             self.assertEqual(report["estimated_net_ars_for_won"], 10000)
+            self.assertEqual(report["cash_received_ars"], 0)
+            ledger.record_payment(item_id, 5000, "deposit already received")
+            ledger.record_payment(item_id, 3000, "balance received")
+            self.assertEqual(ledger.summary()["cash_received_ars"], 8000)
+            with self.assertRaises(ValueError):
+                ledger.record_payment(item_id, 0)
+            with self.assertRaises(KeyError):
+                ledger.record_payment(999, 1000)
             with self.assertRaises(KeyError):
                 ledger.set_status(999, "lost")
             with self.assertRaises(ValueError):
