@@ -259,3 +259,35 @@ A passing result means **continue paper validation only**. The report explicitly
 marks all profit as simulated, realized cash profit as false, and live trading
 authorization as false. The gate does not connect to an exchange, broker, wallet,
 or payment account.
+
+## HUGO economic engine: sales first, capital protection, trading later
+
+The economic engine in hugo_economy.py adds an auditable local JSON ledger for
+manual business activity. Record each real sale with its cost of goods and fees,
+record operating expenses, set a reserve target, and allocate only realized,
+unallocated net profit. Contributions are tracked separately and are never
+mislabelled as earnings.
+
+Default allocation is 50% reserve, 30% business growth and 20% trading capital.
+Until the reserve target is funded, the trading allocation is redirected to the
+reserve. Protected buckets cannot be spent through the expense command.
+
+Examples (ARS by default):
+
+    python hugo_economy.py reserve-target 200000
+    python hugo_economy.py sale 60000 --cost 30000 --fees 2000 --note "Venta de ropa"
+    python hugo_economy.py expense 5000 --note "Packaging"
+    python hugo_economy.py allocate
+    python hugo_economy.py report
+    python hugo_economy.py trading-check --minimum 10000 --drawdown 0
+
+This is bookkeeping and a readiness gate, not an autonomous store or payment
+processor. A sale must actually happen and be recorded by the operator. The
+trading check can only return PAPER_RESEARCH_ONLY; it never authorizes live
+orders. The displayed 0.5% risk budget is a research ceiling, not a guarantee
+that losses cannot exceed it. No exchange connection, payment transfer, or
+automatic trade execution is implemented.
+
+Run its tests with:
+
+    python -m unittest tests.test_hugo_economy -v
