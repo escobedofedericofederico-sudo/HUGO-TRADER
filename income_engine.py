@@ -82,6 +82,17 @@ class IncomeLedger:
                 )
                 """
             )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS payments (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    opportunity_id INTEGER NOT NULL REFERENCES opportunities(id),
+                    amount_ars REAL NOT NULL CHECK(amount_ars > 0),
+                    note TEXT NOT NULL DEFAULT '',
+                    received_at TEXT NOT NULL
+                )
+                """
+            )
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database)
@@ -139,6 +150,23 @@ class IncomeLedger:
             if cursor.rowcount == 0:
                 raise KeyError(f"opportunity {opportunity_id} does not exist")
 
+    def record_payment(self, opportunity_id: int, amount_ars: float, note: str = "") -> int:
+        """Record money actually received; this never initiates a payment."""
+        if not math.isfinite(amount_ars) or amount_ars <= 0:
+            raise ValueError("amount_ars must be finite and greater than zero")
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM opportunities WHERE id = ?", (opportunity_id,)
+            ).fetchone()
+            if exists is None:
+                raise KeyError(f"opportunity {opportunity_id} does not exist")
+            cursor = connection.execute(
+                "INSERT INTO payments (opportunity_id, amount_ars, note, received_at) VALUES (?, ?, ?, ?)",
+                (opportunity_id, amount_ars, note.strip(), now),
+            )
+            return int(cursor.lastrowid)
+
     def summary(self) -> dict[str, float | int]:
         with self._connect() as connection:
             row = connection.execute(
@@ -150,11 +178,15 @@ class IncomeLedger:
                 FROM opportunities
                 """
             ).fetchone()
+            cash = connection.execute(
+                "SELECT COALESCE(SUM(amount_ars), 0) AS cash_received_ars FROM payments"
+            ).fetchone()
         return {
             "total": int(row["total"] or 0),
             "zero_upfront": int(row["zero_upfront"] or 0),
             "won": int(row["won"] or 0),
             "estimated_net_ars_for_won": float(row["estimated_net_ars_for_won"] or 0.0),
+            "cash_received_ars": float(cash["cash_received_ars"] or 0.0),
         }
 
 
@@ -185,6 +217,11 @@ def main() -> None:
     list_parser = subparsers.add_parser("list", help="list recorded opportunities")
     list_parser.add_argument("--zero-upfront", action="store_true")
 
+    payment_parser = subparsers.add_parser("payment", help="record money already received")
+    payment_parser.add_argument("--opportunity-id", type=int, required=True)
+    payment_parser.add_argument("--amount", type=float, required=True)
+    payment_parser.add_argument("--note", default="")
+
     subparsers.add_parser("summary", help="show ledger totals")
     args = parser.parse_args()
     ledger = IncomeLedger(args.db)
@@ -205,11 +242,16 @@ def main() -> None:
                 f"zero-upfront={item.zero_upfront}"
             )
         print(f"{len(items)} opportunity/ies")
+    elif args.command == "payment":
+        payment_id = ledger.record_payment(args.opportunity_id, args.amount, args.note)
+        print(f"Payment #{payment_id} recorded as already received. No money was moved.")
     else:
         report = ledger.summary()
         print(
-            f"Total: {report['total']} | zero-upfront: {report['zero_upfront']} | "
-            f"won: {report['won']} | recorded net ARS: {report['estimated_net_ars_for_won']:.2f}"
+            f"Opportunities: {report['total']} | zero-upfront: {report['zero_upfront']} | "
+            f"won leads: {report['won']} | estimated net on won leads ARS: "
+            f"{report['estimated_net_ars_for_won']:.2f} | cash actually received ARS: "
+            f"{report['cash_received_ars']:.2f}"
         )
 
 
