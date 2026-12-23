@@ -283,9 +283,9 @@ El módulo `prospect_research.py` guarda datos públicos de comercios, la fuente
 Ejemplo de prueba basado en información pública de RegalArte (Chile 28, Villa Luzuriaga; web, WhatsApp e Instagram publicados):
 
 ```bash
-python prospect_research.py add --name "RegalArte" --area "Chile 28, Villa Luzuriaga" --category "librería, juguetería y regalería" --evidence "La web pública informa sus rubros y canales de WhatsApp e Instagram." --evidence-url "https://regalartejuguetes.com.ar/" --public-contact "WhatsApp 11 5051-8126; Instagram @regal.arte2020" --hypothesis "Podría interesarle un paquete de publicaciones promocionales; necesidad y disposición a pagar todavía no validadas."
-python prospect_research.py list
-python prospect_research.py draft --id 1
+python prospect_research.py --db regalarte_demo.sqlite3 add --name "RegalArte" --area "Chile 28, Villa Luzuriaga" --category "librería, juguetería y regalería" --evidence "La web pública informa sus rubros y canales de WhatsApp e Instagram." --evidence-url "https://regalartejuguetes.com.ar/" --public-contact "WhatsApp 11 5051-8126; Instagram @regal.arte2020" --hypothesis "Podría interesarle un paquete de publicaciones promocionales; necesidad y disposición a pagar todavía no validadas."
+python prospect_research.py --db regalarte_demo.sqlite3 list
+python prospect_research.py --db regalarte_demo.sqlite3 draft --id 1
 ```
 
 El puntaje mide la integridad de los datos de investigación, no la probabilidad de venta. La prueba solo valida el registro y la generación de un borrador. La necesidad, el precio aceptable y cualquier venta deben validarse con el comercio. Ningún mensaje se envía automáticamente.
@@ -294,7 +294,7 @@ El puntaje mide la integridad de los datos de investigación, no la probabilidad
 Prueba adicional: generar una publicación de producto sin enviarla. Los datos del ejemplo se observaron en el catálogo público consultado el 23/12/2026; confirmar precio y disponibilidad antes de usarla.
 
 ```bash
-python prospect_research.py post --id 1 --product "Burbujero dinosaurios Ditoys" --price 9900
+python prospect_research.py --db regalarte_demo.sqlite3 post --id 1 --product "Burbujero dinosaurios Ditoys" --price 9900
 ```
 
 El comando solo imprime un borrador. No publica ni contacta al comercio.
