@@ -81,13 +81,19 @@ def make_proposal(job: dict[str, Any], hits: list[str]) -> str:
     title = str(job.get("title", "el proyecto")).strip()
     skills = ", ".join(hits[:4]) if hits else "tareas operativas"
     return (
-        f"Hola. Me interesa colaborar en {title}.\n\n"
+        f"Hola. Me interesa colaborar en {title}.
+
+"
         f"Mi experiencia en ventas, atención al cliente y tareas operativas "
         f"me ayuda a trabajar con orden y responsabilidad. Vi que el proyecto "
         f"requiere {skills}; puedo seguir el proceso indicado y entregar el "
-        f"trabajo en el formato acordado.\n\n"
+        f"trabajo en el formato acordado.
+
+"
         "Para confirmar que entendí bien: ¿cuál es el resultado esperado y "
-        "cuál es el plazo?\n\n"
+        "cuál es el plazo?
+
+"
         "Saludos."
     )
 
@@ -114,7 +120,9 @@ def scan(input_path: Path, min_score: int) -> int:
             "score": score, "matched_skills": hits, "risk_flags": flags,
             "budget": job.get("budget", job.get("hourly_rate", "No informado")),
             "proposal_draft": make_proposal(job, hits),
-            "feasibility": feasibility, "missing_equipment": missing_equipment,\n            "status": "DRAFT_REVIEW_REQUIRED", "scanned_at": now,\n        })
+            "feasibility": feasibility, "missing_equipment": missing_equipment,
+            "status": "DRAFT_REVIEW_REQUIRED", "scanned_at": now,
+        })
         seen.add(jid)
     ranked.sort(key=lambda x: x["score"], reverse=True)
     OUTBOX.mkdir(parents=True, exist_ok=True)
