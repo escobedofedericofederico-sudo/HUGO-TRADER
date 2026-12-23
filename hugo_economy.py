@@ -15,7 +15,7 @@ DEFAULT_STATE = {
     "version": 1, "currency": "ARS", "available": "0.00",
     "reserve": "0.00", "business_growth": "0.00", "trading": "0.00",
     "contributed_capital": "0.00", "unallocated_profit": "0.00",
-    "cumulative_net_profit": "0.00", "reserve_target": "0.00", "events": [],
+    "cumulative_net_profit": "0.00", "loss_carryforward": "0.00", "reserve_target": "0.00", "events": [],
 }
 
 def money(value: Any) -> Decimal:
@@ -40,7 +40,10 @@ def _read(path: str | Path) -> dict:
         state = json.load(handle)
     for key in DEFAULT_STATE:
         if key not in state:
-            raise ValueError(f"Ledger is missing required field: {key}")
+            if key == "loss_carryforward":
+                state[key] = "0.00"
+            else:
+                raise ValueError(f"Ledger is missing required field: {key}")
     if state["version"] != 1:
         raise ValueError("Unsupported ledger version")
     return state
@@ -87,8 +90,17 @@ def record_sale(path: str | Path, revenue: Any, cost_of_goods: Any = 0,
         raise ValueError("Sale revenue must be greater than zero")
     net = gross - cost - charges
     state = _read(path)
-    state["available"] = fmt(money(state["available"]) + net)
-    state["unallocated_profit"] = fmt(money(state["unallocated_profit"]) + max(ZERO, net))
+    available = money(state["available"])
+    if net < ZERO and -net > available:
+        raise ValueError("Sale loss exceeds available cash; record funding first")
+    state["available"] = fmt(available + net)
+    carry = money(state["loss_carryforward"])
+    if net < ZERO:
+        state["loss_carryforward"] = fmt(carry - net)
+    else:
+        recovered = min(carry, net)
+        state["loss_carryforward"] = fmt(carry - recovered)
+        state["unallocated_profit"] = fmt(money(state["unallocated_profit"]) + net - recovered)
     state["cumulative_net_profit"] = fmt(money(state["cumulative_net_profit"]) + net)
     _event(state, "sale", revenue=fmt(gross), cost_of_goods=fmt(cost),
            fees=fmt(charges), net_profit=fmt(net), note=note)
@@ -104,7 +116,10 @@ def record_expense(path: str | Path, amount: Any, note: str = "") -> dict:
     if value > available:
         raise ValueError("Insufficient available cash; protected buckets cannot be spent")
     state["available"] = fmt(available - value)
-    state["unallocated_profit"] = fmt(max(ZERO, money(state["unallocated_profit"]) - value))
+    unallocated = money(state["unallocated_profit"])
+    used_profit = min(unallocated, value)
+    state["unallocated_profit"] = fmt(unallocated - used_profit)
+    state["loss_carryforward"] = fmt(money(state["loss_carryforward"]) + value - used_profit)
     state["cumulative_net_profit"] = fmt(money(state["cumulative_net_profit"]) - value)
     _event(state, "operating_expense", amount=fmt(value), note=note)
     _write(path, state)
@@ -120,12 +135,17 @@ def allocate_profit(path: str | Path, reserve_share: Any = "0.50",
     distributable = min(available, money(state["unallocated_profit"]))
     if distributable <= ZERO:
         raise ValueError("No realized, unallocated profit is available to distribute")
-    reserve, growth = (distributable * x for x in shares[:2])
-    reserve, growth = reserve.quantize(Decimal("0.01")), growth.quantize(Decimal("0.01"))
-    trading = distributable - reserve - growth
     target, current_reserve = money(state["reserve_target"]), money(state["reserve"])
-    if current_reserve + reserve < target:
-        reserve, trading = distributable - growth, ZERO
+    needed = max(ZERO, target - current_reserve)
+    if needed > ZERO:
+        reserve = min(distributable, needed)
+        remainder = distributable - reserve
+        growth = (remainder * shares[1] / (shares[1] + shares[2])).quantize(Decimal("0.01")) if remainder else ZERO
+        trading = remainder - growth
+    else:
+        reserve, growth = (distributable * x for x in shares[:2])
+        reserve, growth = reserve.quantize(Decimal("0.01")), growth.quantize(Decimal("0.01"))
+        trading = distributable - reserve - growth
     state["available"] = fmt(available - distributable)
     state["reserve"] = fmt(current_reserve + reserve)
     state["business_growth"] = fmt(money(state["business_growth"]) + growth)
@@ -162,7 +182,7 @@ def report(path: str | Path) -> dict:
     state = _read(path)
     keys = ("available", "reserve", "business_growth", "trading",
             "contributed_capital", "unallocated_profit", "cumulative_net_profit",
-            "reserve_target")
+            "loss_carryforward", "reserve_target")
     return {**{key: state[key] for key in keys}, "event_count": len(state["events"]),
             "currency": state["currency"], "live_trading_authorized": False}
 
