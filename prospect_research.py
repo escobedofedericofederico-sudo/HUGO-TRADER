@@ -101,6 +101,19 @@ class ProspectResearch:
         return score
 
     @staticmethod
+    def product_post(prospect: dict[str, str | int], product: str, price_ars: int) -> str:
+        if not product.strip():
+            raise ValueError("product cannot be empty")
+        if price_ars <= 0:
+            raise ValueError("price_ars must be greater than zero")
+        return (
+            f"{product.strip()} 🦖\\n"
+            f"Precio publicado: ${price_ars:,.0f}\\n"
+            "Consultá disponibilidad y coordiná retiro o envío directamente con el comercio.\\n"
+            f"{prospect['name']} · {prospect['area']}"
+        )
+
+    @staticmethod
     def proposal_draft(prospect: dict[str, str | int]) -> str:
         return (
             f"Hola, ¿cómo están? Soy Federico. Vi la información pública de "
@@ -124,6 +137,10 @@ def main() -> None:
     add.add_argument("--hypothesis", default="Possible need to improve product promotion; not yet validated.")
     draft = commands.add_parser("draft", help="print an unsent proposal draft")
     draft.add_argument("--id", type=int, required=True)
+    post = commands.add_parser("post", help="create an unsent product-post draft")
+    post.add_argument("--id", type=int, required=True)
+    post.add_argument("--product", required=True)
+    post.add_argument("--price", type=int, required=True)
     listing = commands.add_parser("list", help="list stored prospects")
     args = parser.parse_args()
     research = ProspectResearch(args.db)
@@ -142,6 +159,10 @@ def main() -> None:
         print("Hypothesis:", prospect["hypothesis"])
         print("\\nUNSENT DRAFT\\n")
         print(research.proposal_draft(prospect))
+    elif args.command == "post":
+        prospect = research.get(args.id)
+        print("UNSENT PRODUCT POST\\n")
+        print(research.product_post(prospect, args.product, args.price))
     else:
         for prospect in research.list():
             print(f"#{prospect['id']} {prospect['name']} | {prospect['area']} | "
