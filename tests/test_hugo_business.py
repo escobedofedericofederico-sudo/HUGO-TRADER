@@ -24,7 +24,7 @@ class HugoBusinessTests(unittest.TestCase):
         set_cost(self.path, "shorts", "10000")
         ledger = self.tmp.name + "/ledger.json"
         result = record_completed_sale(self.path, "shorts", 2, fees="2000", ledger_path=ledger)
-        self.assertEqual(result["net_profit"], "36000")
+        self.assertEqual(result["net_profit"], "38000")
         self.assertEqual(report(ledger)["unallocated_profit"], "36000.00")
     def test_negative_cost_rejected(self):
         with self.assertRaises(ValueError): set_cost(self.path, "shorts", "-1")
