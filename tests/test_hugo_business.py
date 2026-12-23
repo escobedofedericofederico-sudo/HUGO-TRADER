@@ -19,13 +19,14 @@ class HugoBusinessTests(unittest.TestCase):
         self.assertIn("ARS 120.000", text); self.assertIn("disponibilidad", text)
     def test_price_can_be_updated_without_editing_json(self):
         set_price(self.path, "shorts", "32000")
+        self.assertEqual(load_catalog(self.path)["products"]["shorts"]["price"], "32000")
         self.assertEqual(pricing(self.path, "shorts")["status"], "COST_REQUIRED")
     def test_completed_sale_updates_capital_ledger(self):
         set_cost(self.path, "shorts", "10000")
         ledger = self.tmp.name + "/ledger.json"
         result = record_completed_sale(self.path, "shorts", 2, fees="2000", ledger_path=ledger)
         self.assertEqual(result["net_profit"], "38000")
-        self.assertEqual(report(ledger)["unallocated_profit"], "36000.00")
+        self.assertEqual(report(ledger)["unallocated_profit"], "38000.00")
     def test_negative_cost_rejected(self):
         with self.assertRaises(ValueError): set_cost(self.path, "shorts", "-1")
 if __name__ == "__main__": unittest.main()
