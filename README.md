@@ -274,3 +274,18 @@ python income_engine.py summary
 ```
 
 El comando `payment` solo registra un cobro informado por la persona usuaria; no procesa pagos ni mueve dinero. El resumen distingue el margen estimado de oportunidades ganadas del total efectivamente cobrado.
+
+
+## Investigador comercial y prueba con un comercio real
+
+El módulo `prospect_research.py` guarda datos públicos de comercios, la fuente consultada y una hipótesis comercial separada de los hechos. También prepara borradores de propuestas que no se envían. No navega por Internet ni contacta negocios por sí mismo.
+
+Ejemplo de prueba basado en información pública de RegalArte (Chile 28, Villa Luzuriaga; web, WhatsApp e Instagram publicados):
+
+```bash
+python prospect_research.py add --name "RegalArte" --area "Chile 28, Villa Luzuriaga" --category "librería, juguetería y regalería" --evidence "La web pública informa sus rubros y canales de WhatsApp e Instagram." --evidence-url "https://regalartejuguetes.com.ar/" --public-contact "WhatsApp 11 5051-8126; Instagram @regal.arte2020" --hypothesis "Podría interesarle un paquete de publicaciones promocionales; necesidad y disposición a pagar todavía no validadas."
+python prospect_research.py list
+python prospect_research.py draft --id 1
+```
+
+El puntaje mide la integridad de los datos de investigación, no la probabilidad de venta. La prueba solo valida el registro y la generación de un borrador. La necesidad, el precio aceptable y cualquier venta deben validarse con el comercio. Ningún mensaje se envía automáticamente.
