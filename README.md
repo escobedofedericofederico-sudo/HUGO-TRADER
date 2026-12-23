@@ -326,3 +326,15 @@ continue paper testing; it is not a buy signal or proof of future profitability.
 The economic ledger now carries forward losses before distributing later profits.
 It funds the reserve target first; after that, the default split is 50% reserve,
 30% business growth and 20% trading. Trading readiness remains paper-only.
+
+A completed sale can be entered after payment has actually been received. This
+records its revenue, product cost and entered fees in the economic ledger:
+
+    python hugo_business.py set-cost shorts 12000
+    python hugo_business.py sale shorts 1 --fees 1500 --note "Cobro confirmado"
+    python hugo_economy.py report
+
+The sale command is a manual bookkeeping entry, not a payment confirmation. It
+assumes product cost is charged against the sale in the ledger; do not also
+deduct the same cost a second time as an expense. Use set-price to change the
+catalog price without editing JSON.
