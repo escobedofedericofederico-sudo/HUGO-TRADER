@@ -61,6 +61,22 @@ def score_job(job: dict[str, Any]) -> tuple[int, list[str], list[str]]:
     return score, hits, flags
 
 
+def assess_feasibility(job: dict[str, Any], available_equipment: tuple[str, ...] = ("mobile_phone",)) -> tuple[str, list[str]]:
+    """Check explicit equipment requirements; never assume unknown requirements are met."""
+    required = {str(x).strip().lower() for x in job.get("required_equipment", [])}
+    text = " ".join(str(job.get(k, "")) for k in ("title", "description", "requirements")).lower()
+    if any(term in text for term in ("computer required", "laptop required", "desktop required",
+                                     "must have a computer", "pc required", "computer is required")):
+        required.add("computer")
+    aliases = {"pc": "computer", "desktop": "computer", "laptop": "computer",
+               "notebook": "computer", "phone": "mobile_phone", "smartphone": "mobile_phone"}
+    required = {aliases.get(x, x) for x in required}
+    available = {aliases.get(str(x).strip().lower(), str(x).strip().lower())
+                 for x in available_equipment}
+    missing = sorted(required - available)
+    return ("BLOCKED" if missing else "FEASIBLE"), missing
+
+
 def make_proposal(job: dict[str, Any], hits: list[str]) -> str:
     title = str(job.get("title", "el proyecto")).strip()
     skills = ", ".join(hits[:4]) if hits else "tareas operativas"
@@ -89,7 +105,8 @@ def scan(input_path: Path, min_score: int) -> int:
             continue
         jid = str(job["id"])
         score, hits, flags = score_job(job)
-        if jid in seen or score < min_score:
+        feasibility, missing_equipment = assess_feasibility(job)
+        if jid in seen or score < min_score or feasibility == "BLOCKED":
             continue
         ranked.append({
             "id": jid, "platform": job.get("platform", "unknown"),
@@ -97,8 +114,7 @@ def scan(input_path: Path, min_score: int) -> int:
             "score": score, "matched_skills": hits, "risk_flags": flags,
             "budget": job.get("budget", job.get("hourly_rate", "No informado")),
             "proposal_draft": make_proposal(job, hits),
-            "status": "DRAFT_REVIEW_REQUIRED", "scanned_at": now,
-        })
+            "feasibility": feasibility, "missing_equipment": missing_equipment,\n            "status": "DRAFT_REVIEW_REQUIRED", "scanned_at": now,\n        })
         seen.add(jid)
     ranked.sort(key=lambda x: x["score"], reverse=True)
     OUTBOX.mkdir(parents=True, exist_ok=True)
