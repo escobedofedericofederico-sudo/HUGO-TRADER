@@ -27,6 +27,8 @@ class ProspectResearchTests(unittest.TestCase):
             post = research.product_post(prospect, "Burbujero dinosaurios Ditoys", 9900)
             self.assertIn("$9,900", post)
             self.assertIn("Consultá disponibilidad", post)
+            self.assertIn("\n", post)
+            self.assertNotIn("\\n", post)
             with self.assertRaises(ValueError):
                 research.product_post(prospect, "Producto", 0)
             self.assertEqual(prospect["status"], "candidate")
