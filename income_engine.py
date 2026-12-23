@@ -146,7 +146,7 @@ class IncomeLedger:
                 SELECT COUNT(*) AS total,
                        SUM(CASE WHEN upfront_cost_ars = 0 THEN 1 ELSE 0 END) AS zero_upfront,
                        SUM(CASE WHEN status = 'won' THEN 1 ELSE 0 END) AS won,
-                       SUM(CASE WHEN status = 'won' THEN expected_revenue_ars - variable_cost_ars ELSE 0 END) AS realized_net_ars
+                       SUM(CASE WHEN status = 'won' THEN expected_revenue_ars - variable_cost_ars ELSE 0 END) AS estimated_net_ars_for_won
                 FROM opportunities
                 """
             ).fetchone()
@@ -154,7 +154,7 @@ class IncomeLedger:
             "total": int(row["total"] or 0),
             "zero_upfront": int(row["zero_upfront"] or 0),
             "won": int(row["won"] or 0),
-            "realized_net_ars": float(row["realized_net_ars"] or 0.0),
+            "estimated_net_ars_for_won": float(row["estimated_net_ars_for_won"] or 0.0),
         }
 
 
@@ -209,7 +209,7 @@ def main() -> None:
         report = ledger.summary()
         print(
             f"Total: {report['total']} | zero-upfront: {report['zero_upfront']} | "
-            f"won: {report['won']} | recorded net ARS: {report['realized_net_ars']:.2f}"
+            f"won: {report['won']} | recorded net ARS: {report['estimated_net_ars_for_won']:.2f}"
         )
 
 
