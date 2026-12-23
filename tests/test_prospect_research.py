@@ -24,6 +24,11 @@ class ProspectResearchTests(unittest.TestCase):
             draft = research.proposal_draft(prospect)
             self.assertIn("tres publicaciones", draft)
             self.assertIn("no hay compromiso", draft)
+            post = research.product_post(prospect, "Burbujero dinosaurios Ditoys", 9900)
+            self.assertIn("$9,900", post)
+            self.assertIn("Consultá disponibilidad", post)
+            with self.assertRaises(ValueError):
+                research.product_post(prospect, "Producto", 0)
             self.assertEqual(prospect["status"], "candidate")
 
     def test_requires_source_evidence_and_valid_status(self):
