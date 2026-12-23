@@ -97,6 +97,7 @@ class IncomeLedger:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
     def add(self, opportunity: Opportunity) -> int:
