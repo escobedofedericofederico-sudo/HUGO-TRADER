@@ -289,3 +289,12 @@ python prospect_research.py draft --id 1
 ```
 
 El puntaje mide la integridad de los datos de investigación, no la probabilidad de venta. La prueba solo valida el registro y la generación de un borrador. La necesidad, el precio aceptable y cualquier venta deben validarse con el comercio. Ningún mensaje se envía automáticamente.
+
+
+Prueba adicional: generar una publicación de producto sin enviarla. Los datos del ejemplo se observaron en el catálogo público consultado el 23/12/2026; confirmar precio y disponibilidad antes de usarla.
+
+```bash
+python prospect_research.py post --id 1 --product "Burbujero dinosaurios Ditoys" --price 9900
+```
+
+El comando solo imprime un borrador. No publica ni contacta al comercio.
