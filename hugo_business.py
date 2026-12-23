@@ -35,6 +35,34 @@ def set_cost(path, sku, cost):
     if sku not in data["products"]: raise ValueError(f"Producto inexistente: {sku}")
     data["products"][sku]["cost"] = str(_amount(cost)); save_catalog(path, data)
     return data["products"][sku]
+def set_price(path, sku, price):
+    data = load_catalog(path)
+    if sku not in data["products"]: raise ValueError(f"Producto inexistente: {sku}")
+    value = _amount(price)
+    if value <= 0: raise ValueError("El precio debe ser mayor que cero")
+    data["products"][sku]["price"] = str(value)
+    save_catalog(path, data)
+    return data["products"][sku]
+
+def record_completed_sale(path, sku, quantity, fees="0", other_cost="0",
+                          note="", ledger_path="state/hugo_economy.json"):
+    from hugo_economy import record_sale
+    data = load_catalog(path)
+    if sku not in data["products"]: raise ValueError(f"Producto inexistente: {sku}")
+    product = data["products"][sku]
+    if product.get("cost") is None:
+        raise ValueError("Cargá el costo real antes de registrar la venta")
+    try: count = int(quantity)
+    except (TypeError, ValueError) as exc: raise ValueError("Cantidad inválida") from exc
+    if count < 1: raise ValueError("La cantidad debe ser al menos 1")
+    revenue = _amount(product["price"]) * count
+    cogs = _amount(product["cost"]) * count
+    charges = _amount(fees) + _amount(other_cost)
+    state = record_sale(ledger_path, revenue, cogs, charges, note or f"Venta {sku} x{count}")
+    return {"sku": sku, "quantity": count, "revenue": str(revenue),
+            "cost_of_goods": str(cogs), "fees_and_other_costs": str(charges),
+            "net_profit": str(revenue - cogs - charges), "ledger": state}
+
 def pricing(path, sku, fee_pct="0", fixed_cost="0", shipping="0", packaging="0", target_margin_pct="0"):
     data = load_catalog(path)
     if sku not in data["products"]: raise ValueError(f"Producto inexistente: {sku}")
@@ -69,6 +97,10 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("init")
     p = sub.add_parser("set-cost"); p.add_argument("sku"); p.add_argument("cost")
+    p = sub.add_parser("set-price"); p.add_argument("sku"); p.add_argument("price")
+    p = sub.add_parser("sale"); p.add_argument("sku"); p.add_argument("quantity", type=int)
+    p.add_argument("--fees", default="0"); p.add_argument("--other-cost", default="0")
+    p.add_argument("--note", default=""); p.add_argument("--ledger", default="state/hugo_economy.json")
     p = sub.add_parser("quote"); p.add_argument("sku"); p.add_argument("--fee", default="0")
     p.add_argument("--fixed", default="0"); p.add_argument("--shipping", default="0")
     p.add_argument("--packaging", default="0"); p.add_argument("--margin", default="0")
@@ -76,6 +108,8 @@ def main():
     args = parser.parse_args()
     if args.command == "init": result = load_catalog(args.catalog)
     elif args.command == "set-cost": result = set_cost(args.catalog, args.sku, args.cost)
+    elif args.command == "set-price": result = set_price(args.catalog, args.sku, args.price)
+    elif args.command == "sale": result = record_completed_sale(args.catalog, args.sku, args.quantity, args.fees, args.other_cost, args.note, args.ledger)
     elif args.command == "quote": result = pricing(args.catalog, args.sku, args.fee, args.fixed, args.shipping, args.packaging, args.margin)
     else: result = {"listing": listing(args.catalog, args.sku)}
     print(json.dumps(result, indent=2, ensure_ascii=False))
