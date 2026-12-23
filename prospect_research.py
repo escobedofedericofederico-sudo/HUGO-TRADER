@@ -137,7 +137,7 @@ def main() -> None:
         print(f"Prospect recorded: #{prospect_id}. No contact was made.")
     elif args.command == "draft":
         prospect = research.get(args.id)
-        print(f"Research priority: {research.fit_score(prospect)}/4 (not a sales probability)")
+        print(f"Evidence completeness: {research.fit_score(prospect)}/4 (not a sales probability)")
         print("Evidence:", prospect["evidence"])
         print("Hypothesis:", prospect["hypothesis"])
         print("\\nUNSENT DRAFT\\n")
