@@ -242,3 +242,20 @@ python experiment_lab.py prices.csv --json
 ```
 
 La salida es investigación, no recomendación de inversión. Las ventanas pueden solaparse y no son experimentos estadísticamente independientes. Toda configuración elegida requiere validación adicional antes de cualquier uso fuera de simulación.
+
+## Paper survival gate (new)
+
+The survival gate evaluates an `experiment_lab.py --json` report using only
+out-of-sample folds. It requires at least five valid folds, at least 60% positive
+folds, a positive average out-of-sample return, and worst drawdown no lower than
+-20% by default. These are research filters, not a guarantee of future returns.
+
+```bash
+python experiment_lab.py prices.csv --json > report.json
+python survival.py report.json
+```
+
+A passing result means **continue paper validation only**. The report explicitly
+marks all profit as simulated, realized cash profit as false, and live trading
+authorization as false. The gate does not connect to an exchange, broker, wallet,
+or payment account.
