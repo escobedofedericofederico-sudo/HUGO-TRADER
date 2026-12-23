@@ -107,9 +107,9 @@ class ProspectResearch:
         if price_ars <= 0:
             raise ValueError("price_ars must be greater than zero")
         return (
-            f"{product.strip()} 🦖\\n"
-            f"Precio publicado: ${price_ars:,.0f}\\n"
-            "Consultá disponibilidad y coordiná retiro o envío directamente con el comercio.\\n"
+            f"{product.strip()} 🦖\n"
+            f"Precio publicado: ${price_ars:,.0f}\n"
+            "Consultá disponibilidad y coordiná retiro o envío directamente con el comercio.\n"
             f"{prospect['name']} · {prospect['area']}"
         )
 
@@ -157,11 +157,11 @@ def main() -> None:
         print(f"Evidence completeness: {research.fit_score(prospect)}/4 (not a sales probability)")
         print("Evidence:", prospect["evidence"])
         print("Hypothesis:", prospect["hypothesis"])
-        print("\\nUNSENT DRAFT\\n")
+        print("\nUNSENT DRAFT\n")
         print(research.proposal_draft(prospect))
     elif args.command == "post":
         prospect = research.get(args.id)
-        print("UNSENT PRODUCT POST\\n")
+        print("UNSENT PRODUCT POST\n")
         print(research.product_post(prospect, args.product, args.price))
     else:
         for prospect in research.list():
