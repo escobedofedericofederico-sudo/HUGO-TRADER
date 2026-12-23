@@ -42,7 +42,7 @@ class IncomeEngineTests(unittest.TestCase):
             ledger.set_status(item_id, "won")
             report = ledger.summary()
             self.assertEqual(report["won"], 1)
-            self.assertEqual(report["realized_net_ars"], 10000)
+            self.assertEqual(report["estimated_net_ars_for_won"], 10000)
             with self.assertRaises(KeyError):
                 ledger.set_status(999, "lost")
             with self.assertRaises(ValueError):
