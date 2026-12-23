@@ -29,9 +29,9 @@ class HugoEconomyTests(unittest.TestCase):
         record_sale(self.ledger, "100000")
         allocate_profit(self.ledger)
         result = report(self.ledger)
-        self.assertEqual(result["reserve"], "70000.00")
-        self.assertEqual(result["trading"], "0.00")
-        self.assertEqual(result["business_growth"], "30000.00")
+        self.assertEqual(result["reserve"], "80000.00")
+        self.assertEqual(result["trading"], "8000.00")
+        self.assertEqual(result["business_growth"], "12000.00")
     def test_trading_gate_never_authorizes_live_orders(self):
         set_reserve_target(self.ledger, "100")
         record_sale(self.ledger, "100000")
@@ -40,7 +40,17 @@ class HugoEconomyTests(unittest.TestCase):
         self.assertEqual(result["status"], "PAPER_RESEARCH_ONLY")
         self.assertFalse(result["live_trading_authorized"])
         self.assertFalse(result["orders_placed"])
-        self.assertEqual(result["max_risk_budget_per_trade"], "100.00")
+        self.assertEqual(result["max_risk_budget_per_trade"], "199.80")
+    def test_losses_must_be_recovered_before_profit_is_allocated(self):
+        contribute(self.ledger, "20000")
+        record_sale(self.ledger, "1000", "5000")
+        record_sale(self.ledger, "10000")
+        result = report(self.ledger)
+        self.assertEqual(result["loss_carryforward"], "0.00")
+        self.assertEqual(result["unallocated_profit"], "6000.00")
+    def test_sale_loss_cannot_make_cash_negative(self):
+        with self.assertRaises(ValueError):
+            record_sale(self.ledger, "1000", "5000")
     def test_invalid_amount_is_rejected(self):
         with self.assertRaises(ValueError): record_sale(self.ledger, "-1")
         with self.assertRaises(ValueError): contribute(self.ledger, "NaN")
