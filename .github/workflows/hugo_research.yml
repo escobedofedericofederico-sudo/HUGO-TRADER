@@ -1,0 +1,32 @@
+name: HUGO scheduled market research
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  paper-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Download public BTC market data and evaluate survival
+        run: python research_pipeline.py --output reports/latest_research.json
+      - name: Upload research report
+        uses: actions/upload-artifact@v4
+        with:
+          name: hugo-paper-research
+          path: |
+            reports/latest_research.json
+            data/btc_usd_daily.csv
+          if-no-files-found: error
+          retention-days: 30
