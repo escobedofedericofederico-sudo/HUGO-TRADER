@@ -242,3 +242,59 @@ python experiment_lab.py prices.csv --json
 ```
 
 La salida es investigación, no recomendación de inversión. Las ventanas pueden solaparse y no son experimentos estadísticamente independientes. Toda configuración elegida requiere validación adicional antes de cualquier uso fuera de simulación.
+
+
+## HUGO MONEY — registro de oportunidades comerciales
+
+El módulo `income_engine.py` agrega un registro local SQLite para investigar y comparar oportunidades de ingreso sin mezclarlas con el motor de trading.
+
+- Registra fuente, detalles, costo inicial, ingreso esperado, costo variable y nivel de confianza.
+- Prioriza ideas con costo inicial cero y margen estimado positivo.
+- Conserva estados de seguimiento y un resumen de oportunidades.
+- Usa únicamente la biblioteca estándar de Python; no requiere paquetes externos.
+
+Ejemplos:
+
+```bash
+python income_engine.py add --title "Publicaciones para comercios" --source "contacto comercial" --revenue 30000 --variable-cost 0 --confidence 0.3
+python income_engine.py list --zero-upfront
+python income_engine.py summary
+```
+
+**Límites de seguridad:** este módulo no busca clientes por sí mismo, no envía mensajes, no publica, no cobra, no gasta dinero ni ejecuta acuerdos. Las cifras son estimaciones; marcar una oportunidad como ganada no significa que el dinero haya sido cobrado. La validación comercial y el registro de importes efectivamente cobrados deben realizarse por separado antes de usar resultados como ingresos reales.
+
+
+### Registro de cobros reales
+
+Las oportunidades ganadas y el dinero efectivamente recibido se contabilizan por separado. Para registrar un cobro que ya ocurrió:
+
+```bash
+python income_engine.py payment --opportunity-id 1 --amount 5000 --note "Seña recibida"
+python income_engine.py summary
+```
+
+El comando `payment` solo registra un cobro informado por la persona usuaria; no procesa pagos ni mueve dinero. El resumen distingue el margen estimado de oportunidades ganadas del total efectivamente cobrado.
+
+
+## Investigador comercial y prueba con un comercio real
+
+El módulo `prospect_research.py` guarda datos públicos de comercios, la fuente consultada y una hipótesis comercial separada de los hechos. También prepara borradores de propuestas que no se envían. No navega por Internet ni contacta negocios por sí mismo.
+
+Ejemplo de prueba basado en información pública de RegalArte (Chile 28, Villa Luzuriaga; web, WhatsApp e Instagram publicados):
+
+```bash
+python prospect_research.py --db regalarte_demo.sqlite3 add --name "RegalArte" --area "Chile 28, Villa Luzuriaga" --category "librería, juguetería y regalería" --evidence "La web pública informa sus rubros y canales de WhatsApp e Instagram." --evidence-url "https://regalartejuguetes.com.ar/" --public-contact "WhatsApp 11 5051-8126; Instagram @regal.arte2020" --hypothesis "Podría interesarle un paquete de publicaciones promocionales; necesidad y disposición a pagar todavía no validadas."
+python prospect_research.py --db regalarte_demo.sqlite3 list
+python prospect_research.py --db regalarte_demo.sqlite3 draft --id 1
+```
+
+El puntaje mide la integridad de los datos de investigación, no la probabilidad de venta. La prueba solo valida el registro y la generación de un borrador. La necesidad, el precio aceptable y cualquier venta deben validarse con el comercio. Ningún mensaje se envía automáticamente.
+
+
+Prueba adicional: generar una publicación de producto sin enviarla. Los datos del ejemplo se observaron en el catálogo público consultado el 23/12/2026; confirmar precio y disponibilidad antes de usarla.
+
+```bash
+python prospect_research.py --db regalarte_demo.sqlite3 post --id 1 --product "Burbujero dinosaurios Ditoys" --price 9900
+```
+
+El comando solo imprime un borrador. No publica ni contacta al comercio.
