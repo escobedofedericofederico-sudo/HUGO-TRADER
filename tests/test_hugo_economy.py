@@ -48,6 +48,13 @@ class HugoEconomyTests(unittest.TestCase):
         result = report(self.ledger)
         self.assertEqual(result["loss_carryforward"], "0.00")
         self.assertEqual(result["unallocated_profit"], "6000.00")
+        self.assertEqual(result["cumulative_net_profit"], "6000.00")
+    def test_cumulative_profit_can_be_negative_after_a_realized_loss(self):
+        contribute(self.ledger, "20000")
+        record_sale(self.ledger, "1000", "5000")
+        result = report(self.ledger)
+        self.assertEqual(result["cumulative_net_profit"], "-4000.00")
+        self.assertEqual(result["loss_carryforward"], "4000.00")
     def test_sale_loss_cannot_make_cash_negative(self):
         with self.assertRaises(ValueError):
             record_sale(self.ledger, "1000", "5000")
