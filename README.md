@@ -242,3 +242,23 @@ python experiment_lab.py prices.csv --json
 ```
 
 La salida es investigación, no recomendación de inversión. Las ventanas pueden solaparse y no son experimentos estadísticamente independientes. Toda configuración elegida requiere validación adicional antes de cualquier uso fuera de simulación.
+
+
+## HUGO MONEY — registro de oportunidades comerciales
+
+El módulo `income_engine.py` agrega un registro local SQLite para investigar y comparar oportunidades de ingreso sin mezclarlas con el motor de trading.
+
+- Registra fuente, detalles, costo inicial, ingreso esperado, costo variable y nivel de confianza.
+- Prioriza ideas con costo inicial cero y margen estimado positivo.
+- Conserva estados de seguimiento y un resumen de oportunidades.
+- Usa únicamente la biblioteca estándar de Python; no requiere paquetes externos.
+
+Ejemplos:
+
+```bash
+python income_engine.py add --title "Publicaciones para comercios" --source "contacto comercial" --revenue 30000 --variable-cost 0 --confidence 0.3
+python income_engine.py list --zero-upfront
+python income_engine.py summary
+```
+
+**Límites de seguridad:** este módulo no busca clientes por sí mismo, no envía mensajes, no publica, no cobra, no gasta dinero ni ejecuta acuerdos. Las cifras son estimaciones; marcar una oportunidad como ganada no significa que el dinero haya sido cobrado. La validación comercial y el registro de importes efectivamente cobrados deben realizarse por separado antes de usar resultados como ingresos reales.
