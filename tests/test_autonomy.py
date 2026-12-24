@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hugo.autonomy import ACTIONS, _parse_decision, run_cycle
+from hugo.autonomy import ACTIONS, _parse_decision, run_cycle, run_loop
 
 
 class AutonomyTests(unittest.TestCase):
@@ -29,6 +29,28 @@ class AutonomyTests(unittest.TestCase):
             result = run_cycle(state_dir=tmp, ask_fn=lambda prompt: (_ for _ in ()).throw(RuntimeError("offline")))
             self.assertEqual(result["action"], "rest")
             self.assertFalse(result["executed"])
+
+    def test_loop_runs_requested_number_and_sleeps_between_cycles(self):
+        seen = []
+        sleeps = []
+        def cycle(goal, state_dir):
+            seen.append((goal, state_dir))
+            return {"action": "rest"}
+        count = run_loop("goal", "state-test", 60, 3, cycle_fn=cycle,
+                         sleep_fn=sleeps.append)
+        self.assertEqual(count, 3)
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(sleeps, [60, 60])
+
+    def test_loop_stops_after_three_model_failures(self):
+        count = run_loop("goal", "state-test", 60, 0,
+                         cycle_fn=lambda goal, state_dir: {"model_error": "offline"},
+                         sleep_fn=lambda seconds: None)
+        self.assertEqual(count, 3)
+
+    def test_loop_rejects_unsafe_fast_interval(self):
+        with self.assertRaises(ValueError):
+            run_loop(interval_seconds=10)
 
 
 if __name__ == "__main__":
