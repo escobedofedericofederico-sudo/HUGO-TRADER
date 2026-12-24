@@ -39,7 +39,7 @@ def classify_task(brief: str) -> str:
         return "selfie_video"
     if any(word in text for word in ("take photos", "photograph", "fotos", "fotografiar")):
         return "photo_capture"
-    if any(word in text for word in ("voice", "read aloud", "voz", "leer en voz")):
+    if any(word in text for word in ("voice", "read aloud", "aloud", "voz", "leer en voz")):
         return "voice_recording"
     return "text_or_labeling"
 
