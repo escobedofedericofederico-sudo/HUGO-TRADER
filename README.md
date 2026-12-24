@@ -377,3 +377,33 @@ python -m unittest discover -s tests -v
 ### Termux notes
 
 The Android setup installs `libandroid-spawn`, which is listed in the llama.cpp Android/Termux build guidance. The Qwen GGUF download is approximately 491 MB and is checked against its published SHA-256 before being renamed into place. Keep several GB of free storage for source, build outputs, and the model. The Termux:API Android add-on must also be installed separately from the same app source if battery details are desired; otherwise battery status is reported as unknown.
+
+
+## HUGO autonomous planning loop (local, bounded)
+
+With the local Qwen server running, HUGO can choose its next useful task from
+an allowlist, explain why, and persist the decision in `state/autonomy_state.json`
+and `state/autonomy_log.jsonl`:
+
+```bash
+python -m hugo autonomy
+python -m hugo autonomy --goal "Encontrar oportunidades remotas legítimas que pueda realizar desde Android"
+```
+
+The cycle reads its recent decision history, asks the local model to choose
+between researching income opportunities, reviewing learning results, proposing
+a small project improvement, or resting when information is missing. Invalid
+model output fails closed to `rest`. Decisions are timestamped and auditable.
+
+**Current boundary:** this is autonomous planning, not autonomous employment
+or income generation. It does not browse the internet, execute shell commands,
+edit its own code, apply for jobs, create accounts, contact people, accept
+contracts, trade, or move money. A recorded task is not a completed task or
+earned income. Those capabilities require separate integrations, verification,
+and explicit approval for consequential actions.
+
+Test it with:
+
+```bash
+python -m unittest tests.test_autonomy -v
+```
