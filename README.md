@@ -407,3 +407,27 @@ Test it with:
 ```bash
 python -m unittest tests.test_autonomy -v
 ```
+
+
+## HUGO continuous local thinking loop
+
+With the local llama.cpp server running in one Termux session, start the planner
+in another:
+
+```bash
+python -m hugo autonomy-loop
+```
+
+It makes one planning decision every five minutes, records each decision in
+`state/autonomy_state.json` and `state/autonomy_log.jsonl`, and continues
+until Ctrl+C. Use `--cycles 5` for a bounded test or `--interval 600` for
+ten-minute pauses. The minimum interval is one minute; three consecutive
+local-model failures stop the loop. Keep Android plugged in and cool, and
+disable battery optimization for Termux only if Android is suspending it.
+
+This is a persistent **planning** loop, not an always-on cloud agent. It only
+runs while Termux and the local model process remain alive; Android may stop
+background work, and this chat cannot start or supervise it remotely. It does
+not browse by itself, execute selected tasks, earn money, contact employers,
+create accounts, trade or transfer funds. Every recorded decision remains a
+proposal until a separate, verifiable workflow is implemented.
