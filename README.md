@@ -372,3 +372,8 @@ Tests:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+### Termux notes
+
+The Android setup installs `libandroid-spawn`, which is listed in the llama.cpp Android/Termux build guidance. The Qwen GGUF download is approximately 491 MB and is checked against its published SHA-256 before being renamed into place. Keep several GB of free storage for source, build outputs, and the model. The Termux:API Android add-on must also be installed separately from the same app source if battery details are desired; otherwise battery status is reported as unknown.
