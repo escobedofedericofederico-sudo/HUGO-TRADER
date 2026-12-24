@@ -7,7 +7,7 @@ MODEL="$ROOT/models/qwen2.5-0.5b-instruct-q4_k_m.gguf"
 LOG="$ROOT/state/llama-server.log"
 mkdir -p "$ROOT/state"
 if [ ! -x "$SERVER" ] || [ ! -s "$MODEL" ]; then
-  echo "Falta compilar llama.cpp o descargar el modelo. Ejecutá ./scripts/setup-llama-termux.sh" >&2
+  echo "Falta compilar llama.cpp o descargar el modelo. Ejecutá: bash scripts/setup-llama-termux.sh" >&2
   exit 1
 fi
 WAKELOCK=0
