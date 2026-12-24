@@ -353,7 +353,7 @@ On the Android phone, from the cloned repository root:
 
 ```bash
 bash scripts/setup-llama-termux.sh
-./scripts/hugo-watchdog.sh
+bash scripts/hugo-watchdog.sh
 ```
 
 Keep the server session open. In a second Termux session, run:
