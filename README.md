@@ -343,3 +343,32 @@ catalog price without editing JSON.
 The ledger also offsets realized losses against undistributed profit first. Any
 remaining loss is carried forward and must be recovered before later positive
 results become distributable. Cumulative net P&L is signed and may be negative.
+
+
+## HUGO local assistant on Android / Termux
+
+The repository includes a small local-chat client for a llama.cpp server. It uses only Python's standard library and talks to the OpenAI-compatible endpoint on localhost. It does not require an API key.
+
+On the Android phone, from the cloned repository root:
+
+```bash
+bash scripts/setup-llama-termux.sh
+./scripts/hugo-watchdog.sh
+```
+
+Keep the server session open. In a second Termux session, run:
+
+```bash
+python -m hugo pulse
+python -m hugo talk "Hola HUGO, explicame qué podés hacer"
+```
+
+The setup script installs build tools, compiles llama.cpp with two build jobs, and downloads the Qwen2.5 0.5B instruct GGUF model. The watchdog binds the server to 127.0.0.1, uses a 1024-token context, requests two inference threads, holds a Termux wake lock when available, and retries at most five times with capped exponential backoff. It releases the wake lock on exit or interruption. Check `state/llama-server.log` if it stops.
+
+The model is small and responses may be limited or slow on phones. Keep Android cooling and memory use in mind. Battery data is reported as unknown if Termux:API is unavailable; the program never substitutes made-up battery values. This integration is text chat only: it does not provide speech recognition, voice cloning, phone calls, trading execution, or guaranteed background operation. The Python client makes up to three attempts per request and does not send prompts outside the device.
+
+Tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
