@@ -18,4 +18,4 @@ if [ ! -s "$MODEL" ]; then
   mv "$MODEL.tmp" "$MODEL"
 fi
 echo "Instalación terminada. Modelo: $MODEL"
-echo "Iniciá con: ./scripts/hugo-watchdog.sh"
+echo "Iniciá con: bash scripts/hugo-watchdog.sh"
