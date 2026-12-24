@@ -5,8 +5,8 @@ shell commands, access accounts, send messages, accept work, or move money.
 """
 from __future__ import annotations
 
-import argparse
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -32,7 +32,6 @@ def _read_state(path: Path) -> dict:
         data.setdefault("completed_tasks", [])
         return data
     except (OSError, json.JSONDecodeError, ValueError):
-        # Preserve a corrupt file for inspection; start a fresh state safely.
         backup = path.with_suffix(path.suffix + ".corrupt")
         if not backup.exists():
             path.replace(backup)
@@ -118,7 +117,41 @@ def run_cycle(goal: str = DEFAULT_GOAL, state_dir: str | Path = "state",
     return cycle
 
 
+def run_loop(goal: str = DEFAULT_GOAL, state_dir: str | Path = "state",
+             interval_seconds: int = 300, max_cycles: int = 0,
+             cycle_fn: Callable[..., dict] = run_cycle,
+             sleep_fn: Callable[[float], None] = time.sleep,
+             emit_fn: Callable[[dict], None] | None = None) -> int:
+    """Repeat local planning; max_cycles=0 runs until interrupted.
+
+    A 5-minute default interval limits heat, battery drain and repeated inference.
+    Three consecutive local-model failures stop the loop instead of spinning.
+    """
+    if interval_seconds < 60:
+        raise ValueError("El intervalo mínimo es 60 segundos para cuidar el teléfono.")
+    if max_cycles < 0:
+        raise ValueError("--cycles no puede ser negativo.")
+    completed = 0
+    consecutive_errors = 0
+    while max_cycles == 0 or completed < max_cycles:
+        result = cycle_fn(goal, state_dir)
+        completed += 1
+        if emit_fn:
+            emit_fn(result)
+        if result.get("model_error"):
+            consecutive_errors += 1
+            if consecutive_errors >= 3:
+                break
+        else:
+            consecutive_errors = 0
+        if max_cycles and completed >= max_cycles:
+            break
+        sleep_fn(interval_seconds)
+    return completed
+
+
 def main() -> None:
+    import argparse
     parser = argparse.ArgumentParser(description="Ciclo autónomo local y acotado de HUGO")
     parser.add_argument("--goal", default=DEFAULT_GOAL)
     parser.add_argument("--state-dir", default="state")
